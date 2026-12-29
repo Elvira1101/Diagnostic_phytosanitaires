@@ -20,7 +20,7 @@ python main.py
 python tests.py
 ```
 
-> **Prérequis** : Python 3.10+ (utilise les expressions d'affectation `:=`, `dict | dict`, `str.removeprefix`). Aucune installation de paquet tiers n'est requise.
+ **Prérequis** : Python 3.10+ (utilise les expressions d'affectation `:=`, `dict | dict`, `str.removeprefix`). Aucune installation de paquet tiers n'est requise.
 
 ---
 
