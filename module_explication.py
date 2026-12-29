@@ -3,7 +3,7 @@
 Les fonctions renvoient du texte ou des listes. L'affichage est fait par interface.py.
 """
 
-from base_connaissances import DIAGNOSTICS, LIBELLES, QUESTIONS, SOURCES
+from base_connaissances import CULTURES, DIAGNOSTICS, LIBELLES, QUESTIONS, SOURCES, ZONES
 from base_faits import NEGATION, contraire, trouver_conflits
 
 TEXTES_QUESTIONS = {question["fait"]: question["texte"] for question in QUESTIONS}
@@ -17,13 +17,22 @@ def libelle(fait):
     """Traduit un fait symbolique en texte lisible."""
 
     if fait.startswith(NEGATION):
-        return TEXTES_QUESTIONS[contraire(fait)] + " NON"
+        base = contraire(fait)
+        if base in TEXTES_QUESTIONS:
+            return TEXTES_QUESTIONS[base] + " NON"
+        return "NON " + LIBELLES.get(base, base)
 
     if fait in TEXTES_QUESTIONS:
         return TEXTES_QUESTIONS[fait] + " OUI"
 
     if fait.startswith("hyp_"):
         return DIAGNOSTICS[fait.replace("hyp_", "diag_")]["nom"]
+
+    if fait in CULTURES:
+        return CULTURES[fait]
+
+    if fait in ZONES:
+        return ZONES[fait]
 
     return LIBELLES.get(fait, fait)
 
@@ -71,6 +80,30 @@ def references(regles):
 # 3. OBSERVATIONS MANQUANTES
 # ==================================================
 
+def est_exclu(fait, regles, faits, vus=None):
+    """Indique si un fait est contredit directement ou par exclusion de toutes ses règles."""
+
+    if fait in faits:
+        return False
+
+    if trouver_conflits(fait, faits):
+        return True
+
+    productrices = [regle for regle in regles if regle["conclusion"] == fait]
+    if not productrices:
+        return False
+
+    vus = set() if vus is None else vus
+    if fait in vus:
+        return True
+
+    prochains_vus = vus | {fait}
+    return all(
+        any(est_exclu(cond, regles, faits, prochains_vus) for cond in regle["conditions"])
+        for regle in productrices
+    )
+
+
 def pistes_confirmation(hypothese, regles, faits):
     """Renvoie, pour chaque règle qui confirmerait l'hypothèse, les faits encore inconnus."""
 
@@ -79,7 +112,7 @@ def pistes_confirmation(hypothese, regles, faits):
     for regle in regles:
 
         manquants = regle["conditions"] - faits
-        deja_exclu = any(trouver_conflits(fait, faits) for fait in manquants)
+        deja_exclu = any(est_exclu(fait, regles, faits) for fait in manquants)
 
         if hypothese in regle["conditions"] and not deja_exclu:
             pistes.append(sorted(manquants))

@@ -12,7 +12,7 @@ from unittest.mock import patch
 import main
 from base_connaissances import CULTURES, DIAGNOSTICS, QUESTIONS, RECOMMANDATIONS, REGLES, SOURCES, ZONES
 from base_faits import ajouter_fait, contraire, convertir_reponse, questions_a_poser, trouver_alerte
-from module_explication import chaine_raisonnement, pistes_confirmation
+from module_explication import chaine_raisonnement, libelle, pistes_confirmation
 from moteur_inference import chainage_avant, choisir_regle, regles_applicables
 
 
@@ -224,12 +224,47 @@ class TestFaitsEtExplications(unittest.TestCase):
         self.assertIn("deficit_hydrique", faits_finaux)
         self.assertNotIn("exces_eau_sol", faits_finaux)
 
+    def test_sol_sec_bloque_exces_eau_sans_temps_sec(self):
+        """Même sans temps sec prolongé, un sol sec exclut l'excès d'eau."""
+
+        faits = {"culture_mais", "zone_foret_monomodale", "saison_pluies", "drainage_insuffisant",
+                 "sol_sec", "fletrissement_plante"}
+        faits_finaux, _ = chainage_avant(REGLES, faits)
+
+        self.assertNotIn("exces_eau_sol", faits_finaux)
+        self.assertNotIn("diag_mais_exces_eau", faits_finaux)
+
+    def test_zone_seche_sans_contradiction_hydrique(self):
+        """Un sol non sec ou engorgé en zone sèche ne doit pas diagnostiquer un déficit d'eau."""
+
+        faits = {"culture_tomate", "zone_soudano_sahelienne", "saison_seche", "sol_engorge",
+                 "drainage_insuffisant", "non_sol_sec", "fletrissement_plante",
+                 "non_fletrissement_reprise_soir"}
+        faits_finaux, _ = chainage_avant(REGLES, faits)
+
+        self.assertIn("diag_tomate_exces_eau", faits_finaux)
+        self.assertNotIn("diag_tomate_stress_hydrique", faits_finaux)
+
+    def test_fertilisation_contradictoire_refusee(self):
+        self.assertEqual(ajouter_fait({"absence_fertilisation"}, "forte_fumure_phosphatee"), {"absence_fertilisation"})
+        self.assertEqual(ajouter_fait({"absence_fertilisation"}, "fumure_azotee_excessive"), {"absence_fertilisation"})
+
+    def test_fletrissement_thermique_bloque_si_sol_engorge(self):
+        faits = {"culture_tomate", "non_sol_sec", "sol_engorge", "drainage_insuffisant",
+                 "fletrissement_plante", "fletrissement_reprise_soir", "temperature_elevee"}
+        faits_finaux, _ = chainage_avant(REGLES, faits)
+
+        self.assertIn("diag_tomate_exces_eau", faits_finaux)
+        self.assertNotIn("fletrissement_thermique_passager", faits_finaux)
+
     def test_questions_adaptees(self):
         faits_demandes = {question["fait"] for question in questions_a_poser({"culture_mais"})}
 
         self.assertIn("coeur_mort", faits_demandes)
         self.assertNotIn("galles_racines", faits_demandes)
         self.assertNotIn("pustules_rouille", faits_demandes)
+        self.assertNotIn("fumagine", faits_demandes)
+        self.assertNotIn("arrosage_irregulier", faits_demandes)
 
     def test_chaine_de_raisonnement(self):
         faits = {"culture_manioc", "sol_engorge", "drainage_insuffisant", "racines_pourries",
@@ -242,6 +277,32 @@ class TestFaitsEtExplications(unittest.TestCase):
     def test_pistes_de_confirmation(self):
         pistes = pistes_confirmation("hyp_mais_helminthosporiose", REGLES, {"hyp_mais_helminthosporiose"})
         self.assertEqual(pistes, [["contexte_humide"], ["inoculum_present_parcelle"]])
+
+    def test_pistes_excluent_faits_intermediaires_impossibles(self):
+        # Pas de chenilles -> degats_chenilles_foliaires est impossible
+        faits_chenille = {"culture_mais", "feuilles_dechiquetees_cornet", "sciure_excrements_cornet",
+                          "non_chenilles_presentes", "hyp_mais_chenille_legionnaire"}
+        self.assertEqual(pistes_confirmation("hyp_mais_chenille_legionnaire", REGLES, faits_chenille), [])
+
+        # Zone I -> zone_aire_zonocerus (Zones II, IV, V) est impossible
+        faits_criquet = {"culture_manioc", "zone_soudano_sahelienne", "criquets_presents", "hyp_manioc_criquet_puant"}
+        self.assertEqual(
+            pistes_confirmation("hyp_manioc_criquet_puant", REGLES, faits_criquet),
+            [["defoliation", "saison_seche"], ["tiges_ecorcees"]]
+        )
+
+        # Forte chaleur (> 30 °C) -> climat_frais_humide est impossible
+        faits_mildiou = {"culture_tomate", "taches_feuilles", "feutrage_blanc_revers",
+                         "temperature_elevee", "hyp_tomate_mildiou"}
+        self.assertEqual(
+            pistes_confirmation("hyp_tomate_mildiou", REGLES, faits_mildiou),
+            [["lesions_brunes_tiges"], ["contexte_humide"]]
+        )
+
+    def test_libelle_cultures_zones_et_negations(self):
+        self.assertEqual(libelle("culture_mais"), "Maïs")
+        self.assertIn("Soudano-sahélienne", libelle("zone_soudano_sahelienne"))
+        self.assertEqual(libelle("non_contexte_humide"), "NON Contexte humide")
 
 
 # ==================================================

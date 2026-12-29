@@ -132,7 +132,7 @@ QUESTIONS = [
         "fait": "arrosage_irregulier",
         "theme": "Sol et eau",
         "texte": "L’arrosage est-il irrégulier (alternance de périodes sèches et d’arrosages abondants) ?",
-        "cultures": {"culture_tomate", "culture_mais"},
+        "cultures": {"culture_tomate"},
         "depend_de": None
     },
     {
@@ -366,7 +366,7 @@ QUESTIONS = [
         "fait": "feuilles_reduites",
         "theme": "Feuilles",
         "texte": "Les nouvelles feuilles sont-elles plus petites que la normale ?",
-        "cultures": {"culture_tomate", "culture_manioc"},
+        "cultures": {"culture_tomate"},
         "depend_de": None
     },
     {
@@ -422,7 +422,7 @@ QUESTIONS = [
         "fait": "fumagine",
         "theme": "Feuilles",
         "texte": "Les feuilles sont-elles couvertes d’un dépôt noir comme de la suie (fumagine) ?",
-        "cultures": TOUTES,
+        "cultures": {"culture_manioc", "culture_tomate"},
         "depend_de": None
     },
     {
@@ -706,6 +706,8 @@ QUESTIONS = [
 # Dans chaque groupe, un seul fait peut être vrai.
 GROUPES_INCOMPATIBLES = [
     {"sol_engorge", "sol_sec"},
+    {"sol_sec", "exces_eau_sol"},
+    {"sol_engorge", "deficit_hydrique"},
     {"temperature_elevee", "temperature_fraiche"},
     {"pluies_frequentes", "temps_sec_prolonge"},
     {"saison_pluies", "saison_seche"},
@@ -713,6 +715,14 @@ GROUPES_INCOMPATIBLES = [
     {"fletrissement_persistant", "fletrissement_reprise_soir"},
     {"deficit_hydrique", "exces_eau_sol"},
     {"climat_chaud_humide", "climat_frais_humide"},
+    {"sol_engorge", "fletrissement_thermique_passager"},
+    {"exces_eau_sol", "fletrissement_thermique_passager"},
+    {"non_sol_sec", "diag_mais_stress_hydrique"},
+    {"non_sol_sec", "diag_tomate_stress_hydrique"},
+    {"exces_eau_sol", "diag_mais_stress_hydrique"},
+    {"exces_eau_sol", "diag_tomate_stress_hydrique"},
+    {"absence_fertilisation", "forte_fumure_phosphatee"},
+    {"absence_fertilisation", "fumure_azotee_excessive"},
     set(CULTURES),
 ]
 
@@ -2601,26 +2611,26 @@ REGLES_ZONES = [
     },
     {
         "id": "RZ08",
-        "conditions": {"zone_foret_monomodale"},
+        "conditions": {"culture_manioc", "zone_foret_monomodale"},
         "conclusion": "zone_aire_zonocerus",
         "priorite": 85,
-        "description": "Forêts humides de basse altitude : aire du criquet puant.",
+        "description": "Forêts humides de basse altitude : aire du criquet puant sur manioc.",
         "source": "S22"
     },
     {
         "id": "RZ09",
-        "conditions": {"zone_foret_bimodale"},
+        "conditions": {"culture_manioc", "zone_foret_bimodale"},
         "conclusion": "zone_aire_zonocerus",
         "priorite": 85,
-        "description": "Forêts humides de basse altitude : aire du criquet puant.",
+        "description": "Forêts humides de basse altitude : aire du criquet puant sur manioc.",
         "source": "S22"
     },
     {
         "id": "RZ10",
-        "conditions": {"zone_hautes_savanes"},
+        "conditions": {"culture_manioc", "zone_hautes_savanes"},
         "conclusion": "zone_aire_zonocerus",
         "priorite": 85,
-        "description": "Savanes : aire du criquet puant.",
+        "description": "Savanes : aire du criquet puant sur manioc.",
         "source": "S22"
     },
     {

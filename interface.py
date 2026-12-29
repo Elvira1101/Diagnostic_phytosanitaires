@@ -203,7 +203,14 @@ def afficher_justifications(diagnostics, historique):
     chaines = {
         DIAGNOSTICS[diagnostic]["nom"]: chaine_raisonnement(diagnostic, historique)
         for diagnostic in diagnostics
-    } or {"déductions obtenues": historique}
+    }
+    conclusions = {regle["conclusion"] for regle in historique}
+    if chaines and "suspicion_bacterienne" in conclusions:
+        chaines[libelle("suspicion_bacterienne")] = chaine_raisonnement(
+            "suspicion_bacterienne", historique
+        )
+    if not chaines:
+        chaines = {"déductions obtenues": historique}
 
     for nom, chaine in chaines.items():
 
