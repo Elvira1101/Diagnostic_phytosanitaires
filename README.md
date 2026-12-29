@@ -62,3 +62,22 @@ python tests.py
 - **Diagnostics** : `37`
 - **Règles de production** : `278` (alertes `RB`, intermédiaires `RI`, par culture `RH`/`RD`, zones/générales `RZ`, risques `RP`, catégories `RC`, recommandations `RR`/`RG`)
 - **Sources documentaires** : `69` (`D3`, `S01` à `S68`)
+
+---
+
+## Interface web
+
+L'interface web (React) suit la maquette « PhytoDiag » et passe par l'API Flask (détails dans [API.md](API.md)). Il faut Node.js 20+ pour la compiler.
+
+```bash
+pip install -r requirements.txt
+cd frontend
+npm install
+npm run build
+cd ..
+python api.py
+```
+
+L'application est alors sur `http://127.0.0.1:5000`. Pour développer l'interface, laissez `python api.py` tourner et lancez `npm run dev` dans `frontend/`.
+
+Photos : elles sont dans `frontend/src/assets/`, une par culture et par écran (`accueil-mais.webp`, détourée sur fond transparent, pour l'accueil ; `choix-mais.jpg` pour le choix de la culture, etc.). Un fond d'accueil `accueil.jpg` est possible. Recompilez après un changement. Sans photo, un dessin est affiché.

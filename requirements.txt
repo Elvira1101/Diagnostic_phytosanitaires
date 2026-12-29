@@ -1,0 +1,3 @@
+# Le système expert (main.py, tests.py) n'utilise que la bibliothèque standard.
+# Seule l'API web (api.py, tests_api.py) a besoin de Flask.
+flask>=3.0
